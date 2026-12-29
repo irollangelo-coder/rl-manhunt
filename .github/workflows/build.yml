@@ -17,8 +17,15 @@ jobs:
         with:
           channel: stable
       - run: flutter create . --project-name rl_manhunt --platforms=android
-      - run: flutter build apk --release
-      - run: flutter build appbundle --release
+      - run: flutter pub add geolocator:^14.0.0 flutter_map:^8.0.0 latlong2:^0.9.0 http:^1.0.0
+      - name: Permessi Android
+        run: |
+          F=android/app/src/main/AndroidManifest.xml
+          for P in INTERNET ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION FOREGROUND_SERVICE FOREGROUND_SERVICE_LOCATION WAKE_LOCK POST_NOTIFICATIONS; do
+            sed -i "s#<application#<uses-permission android:name=\"android.permission.$P\"/>\n    <application#" $F
+          done
+      - run: flutter build apk --release --dart-define=DB_URL="$(cat server.txt 2>/dev/null)"
+      - run: flutter build appbundle --release --dart-define=DB_URL="$(cat server.txt 2>/dev/null)"
       - uses: actions/upload-artifact@v4
         with:
           name: android
@@ -34,7 +41,14 @@ jobs:
         with:
           channel: stable
       - run: flutter create . --project-name rl_manhunt --platforms=ios
-      - run: flutter build ios --release --no-codesign
+      - run: flutter pub add geolocator:^14.0.0 flutter_map:^8.0.0 latlong2:^0.9.0 http:^1.0.0
+      - name: Permessi iPhone
+        run: |
+          P=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string Serve per giocare sulla mappa" $P
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" $P
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string location" $P
+      - run: flutter build ios --release --no-codesign --dart-define=DB_URL="$(cat server.txt 2>/dev/null)"
       - name: Crea il file IPA non firmato
         run: |
           mkdir Payload
