@@ -1,0 +1,1 @@
+https://rl-manhunt-default-rtdb.europe-west1.firebasedatabase.app
